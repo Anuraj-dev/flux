@@ -3,6 +3,8 @@
 Flux connects an Omarchy desktop to Flux for Android, Flux for iOS, or Flux for macOS on the same local network.
 A paired device can also connect through [Tailscale](tailscale.md) away from that network.
 
+Fork state, decisions, and session logs: [STATE.md](STATE.md), [decisions.md](decisions.md), [sessions/](sessions/).
+
 ## Start here
 
 1. [Clone and install Flux](install.md).

@@ -2,6 +2,7 @@
 
 Read [the Flux skill](skills/omarchy-flux/SKILL.md) for Flux use, installation, diagnostics, development, and releases.
 Start with [the documentation index](docs/README.md) for detailed topics.
+This is Raja's fork: read [the fork state](docs/STATE.md) first, and run `/checkpoint` at the end of a session.
 
 - Inspect `git status --short` before source changes.
 - Keep shared Qt views in `gui/qml/` compatible with both desktop hosts.
