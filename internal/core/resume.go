@@ -224,7 +224,7 @@ func (d *Daemon) receiveResumable(dev *Device, l *lan.Link, p *proto.Packet, b r
 		return ack, errors.New("the file checksum does not match")
 	}
 	d.mu.Lock()
-	destDir := d.cfg.DownloadPath()
+	destDir := d.cfg.ReceivePath()
 	d.mu.Unlock()
 	if err := os.MkdirAll(destDir, 0o755); err != nil {
 		return ack, err
@@ -265,7 +265,7 @@ func (d *Daemon) receiveResumable(dev *Device, l *lan.Link, p *proto.Packet, b r
 	d.mu.Unlock()
 	d.finishTransfer(t, nil)
 	d.notify(desktop.Notification{AppName: "Flux", Title: "Received " + b.Name, Body: "Saved as " + r.Path,
-		Actions: []desktop.Action{{Key: "open:" + r.Path, Label: "Open"}}})
+		Actions: []desktop.Action{{Key: "open:" + r.Path, Label: "Open"}, {Key: "reveal:" + r.Path, Label: "Show in folder"}}})
 	ack.Action = "done"
 	return ack, nil
 }

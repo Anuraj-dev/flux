@@ -515,7 +515,8 @@ func (d *Daemon) onNotificationAction(_ uint32, key string) {
 	case "open":
 		_ = desktop.Open(rest)
 	case "reveal":
-		_ = desktop.Open(filepath.Dir(rest))
+		// The file manager may start first, so the call can take a while.
+		go func() { _ = desktop.Reveal(rest) }()
 	case "pair-accept", "pair-reject":
 		// The key binds the click to the pairing that the notification
 		// showed. A later pairing of the device has another key.

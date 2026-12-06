@@ -39,9 +39,9 @@ command = "omarchy-system-lock"
 | Key | Effect |
 | --- | --- |
 | `name` | The desktop name shown on the phone. An empty name uses the host name. |
-| `download_dir` | Destination for received files. Defaults to the XDG Downloads directory, then `~/Downloads`. |
+| `download_dir` | Download folder. Received files go to its `Flux` folder. Defaults to the XDG Downloads directory, then `~/Downloads`. |
 | `scan_dir` | Destination for scanned text and documents. Defaults to `flux/scanned` inside the XDG Documents directory. |
-| `photo_dir` | Destination for camera photos. Defaults to `flux` inside the XDG Pictures directory. Screenshots and signatures use its `screenshots` and `signatures` folders. |
+| `photo_dir` | Destination for camera photos. Defaults to `flux` inside the XDG Pictures directory. Signatures use its `signatures` folder. Automatically received screenshots go to the clipboard and are not saved. |
 | `auto_clipboard` | Sync clipboard text and images in both directions. Defaults to `true`. A clip that you send by hand from the phone goes on the clipboard also while it is `false`. |
 | `notifications` | Show phone notifications on the desktop. Defaults to `true`. |
 | `share_home` | Let each paired device read the home folder, `download_dir`, and the Documents, Pictures, Music, and Videos folders. Names that start with a dot, such as `~/.ssh`, and the Flux folders stay hidden. Defaults to `true`. Turning it off ends each session at once. See [Browse PC](features.md#browse-pc). |
@@ -86,9 +86,9 @@ The [workflow controls](workflows.md) describe `[devices]`, `[[notification_rule
 | `~/.local/share/flux/certificate.pem` | Desktop identity certificate |
 | `~/.local/share/flux/privateKey.pem` | Desktop identity private key |
 | `~/.local/share/flux/devices.json` | Paired devices, pinned certificates, and [extra addresses](tailscale.md) |
+| `~/Downloads/Flux/` | Received files by default |
 | `~/Documents/flux/scanned/` | Scanned text and documents by default |
 | `~/Pictures/flux/` | Camera photos by default |
-| `~/Pictures/flux/screenshots/` | Automatically received screenshots by default |
 | `~/Pictures/flux/signatures/` | Signatures from the camera by default |
 | `~/.cache/flux/release.json` | The last answer of the [release check](#release-check) |
 | `~/.cache/flux/update/` | The package that `flux-cli update` downloads, until pacman installs it |

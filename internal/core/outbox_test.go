@@ -73,7 +73,7 @@ func TestOutboxRestartAndResumableDelivery(t *testing.T) {
 		t.Fatalf("resume: %+v %v", resume, err)
 	}
 	a.sendOutbox(ctx, j)
-	got, err := os.ReadFile(filepath.Join(downloads, "sample.bin"))
+	got, err := os.ReadFile(filepath.Join(downloads, "Flux", "sample.bin"))
 	if err != nil || !bytes.Equal(got, want) {
 		t.Fatalf("delivery: %d bytes, %v", len(got), err)
 	}

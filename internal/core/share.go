@@ -1,12 +1,12 @@
 package core
 
 import (
-	"bytes"
 	"context"
 	"errors"
 	"fmt"
 	"io"
 	"io/fs"
+	"net/http"
 	"net/url"
 	"os"
 	"path/filepath"
@@ -346,32 +346,28 @@ func previewText(s string, max int) string {
 type fileDest int
 
 const (
-	destDownload   fileDest = iota // the download folder
+	destDownload   fileDest = iota // the Flux folder in the download folder
 	destScan                       // the scan folder, for scanned PDFs
 	destPhoto                      // the photo folder
-	destScreenshot                 // the screenshots folder in the photo folder
+	destScreenshot                 // the clipboard; the file is not kept
 	destSignature                  // the signatures folder in the photo folder
 )
 
-// maxClipboardImage is the largest signature that fluxd puts on the clipboard.
+// maxClipboardImage is the largest image that fluxd puts on the clipboard.
 const maxClipboardImage = 16 << 20
 
-// pngMagic starts every PNG file.
-var pngMagic = []byte("\x89PNG\r\n\x1a\n")
-
-// destDir returns the folder for a received file of the kind.
+// destDir returns the folder for a received file of the kind. A
+// screenshot has no folder: receiveFile writes it to a temporary folder.
 func destDir(cfg *config.Config, kind fileDest) string {
 	switch kind {
 	case destScan:
 		return cfg.ScanPath()
 	case destPhoto:
 		return cfg.PhotoPath()
-	case destScreenshot:
-		return filepath.Join(cfg.PhotoPath(), "screenshots")
 	case destSignature:
 		return filepath.Join(cfg.PhotoPath(), "signatures")
 	}
-	return cfg.DownloadPath()
+	return cfg.ReceivePath()
 }
 
 // startReceive counts a new incoming transfer of dev. It returns false when
@@ -408,6 +404,18 @@ func (d *Daemon) receiveFile(dev *Device, l *lan.Link, p *proto.Packet, name str
 	// A dropped link ends the transfer at once. Without it, a dead peer
 	// holds the socket until TCP gives up.
 	cancelOnLinkDown(ctx, l, cancel)
+	// A screenshot goes only to the clipboard. It passes through a private
+	// temporary folder, which is removed after the copy.
+	tmp := ""
+	if kind == destScreenshot {
+		var err error
+		if tmp, err = os.MkdirTemp("", "flux-screenshot-"); err != nil {
+			d.finishTransfer(t, err)
+			d.toast("Could not receive %s: %v", name, err)
+			return
+		}
+		defer os.RemoveAll(tmp)
+	}
 	d.mu.Lock()
 	t.cancel = cancel
 	// A cancel before this point found no cancel function.
@@ -415,24 +423,36 @@ func (d *Daemon) receiveFile(dev *Device, l *lan.Link, p *proto.Packet, name str
 		cancel()
 	}
 	dir := destDir(d.cfg, kind)
+	if tmp != "" {
+		dir = tmp
+	}
 	d.mu.Unlock()
 
 	err := d.saveFile(ctx, dev, t, dir, func(ctx context.Context) (io.ReadCloser, error) { return l.FetchPayload(ctx, p) })
+	from := d.nameOf(dev)
+	if err == nil && kind == destScreenshot {
+		err = d.copyImage(t.Path)
+		// The file is gone with tmp, so the transfer names no path.
+		d.mu.Lock()
+		t.Path = ""
+		d.mu.Unlock()
+	}
 	d.finishTransfer(t, err)
 	if err != nil {
 		d.toast("Could not receive %s: %v", name, err)
 		return
 	}
+	if kind == destScreenshot {
+		d.notify(desktop.Notification{AppName: "Flux", Title: "Screenshot from " + from, Body: "Copied to the clipboard"})
+		return
+	}
 	title := "Received " + t.Name
 	body := "Saved as " + t.Path
-	from := d.nameOf(dev)
 	switch kind {
 	case destScan:
 		title = "Scanned document from " + from
 	case destPhoto:
 		title = "Photo from " + from
-	case destScreenshot:
-		title = "Screenshot from " + from
 	case destSignature:
 		title = "Signature from " + from
 		if err := d.copyImage(t.Path); err != nil {
@@ -641,8 +661,8 @@ func removeStaleParts(dir string, now time.Time) {
 	}
 }
 
-// copyImage puts the PNG file at path on the clipboard, so that the user
-// can paste it at once. The file must be a PNG of at most
+// copyImage puts the image file at path on the clipboard, so that the user
+// can paste it at once. The file must be a PNG or a JPEG of at most
 // maxClipboardImage bytes.
 func (d *Daemon) copyImage(path string) error {
 	f, err := os.Open(path)
@@ -657,10 +677,11 @@ func (d *Daemon) copyImage(path string) error {
 	if len(data) > maxClipboardImage {
 		return fmt.Errorf("the image is larger than %d MiB", maxClipboardImage>>20)
 	}
-	if !bytes.HasPrefix(data, pngMagic) {
-		return errors.New("the file is not a PNG image")
+	mime := http.DetectContentType(data)
+	if mime != "image/png" && mime != "image/jpeg" {
+		return errors.New("the file is not a PNG or JPEG image")
 	}
-	return d.clip.SetImage(data, "image/png")
+	return d.clip.SetImage(data, mime)
 }
 
 // saveScan writes text that the phone camera read into a new file in the
