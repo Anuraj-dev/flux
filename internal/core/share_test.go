@@ -25,11 +25,10 @@ import (
 func TestDestDir(t *testing.T) {
 	cfg := &config.Config{DownloadDir: "/tmp/dl", ScanDir: "/tmp/scan", PhotoDir: "/tmp/pics"}
 	cases := map[fileDest]string{
-		destDownload:   "/tmp/dl",
-		destScan:       "/tmp/scan",
-		destPhoto:      "/tmp/pics",
-		destScreenshot: "/tmp/pics/screenshots",
-		destSignature:  "/tmp/pics/signatures",
+		destDownload:  "/tmp/dl/Flux",
+		destScan:      "/tmp/scan",
+		destPhoto:     "/tmp/pics",
+		destSignature: "/tmp/pics/signatures",
 	}
 	for kind, want := range cases {
 		if got := destDir(cfg, kind); got != want {
@@ -55,14 +54,27 @@ func TestCopyImage(t *testing.T) {
 		t.Errorf("clipboard has %q as %s", clip.image, clip.mime)
 	}
 
-	// A file that is not a PNG stays off the clipboard.
+	// A JPEG screenshot keeps its type.
+	jpg := filepath.Join(dir, "screenshot.jpg")
+	jpeg := []byte("\xff\xd8\xff\xe0\x00\x10JFIF\x00")
+	if err := os.WriteFile(jpg, jpeg, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := d.copyImage(jpg); err != nil {
+		t.Fatal(err)
+	}
+	if clip.mime != "image/jpeg" || string(clip.image) != string(jpeg) {
+		t.Errorf("clipboard has %q as %s", clip.image, clip.mime)
+	}
+
+	// A file that is not an image stays off the clipboard.
 	other := filepath.Join(dir, "signature.txt")
 	if err := os.WriteFile(other, []byte("not an image"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	clip.image, clip.mime = nil, ""
 	if err := d.copyImage(other); err == nil {
-		t.Error("copied a file that is not a PNG")
+		t.Error("copied a file that is not an image")
 	}
 	if clip.image != nil {
 		t.Errorf("clipboard has %q", clip.image)

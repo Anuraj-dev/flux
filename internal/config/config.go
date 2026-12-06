@@ -286,6 +286,13 @@ func (c *Config) DownloadPath() string {
 	return filepath.Join(home, "Downloads")
 }
 
+// ReceivePath returns the folder for files that a device sends: Flux in
+// the download folder, so that they do not mix with the browser's
+// downloads.
+func (c *Config) ReceivePath() string {
+	return filepath.Join(c.DownloadPath(), "Flux")
+}
+
 // ScanPath returns the folder for scanned text. It uses the scan_dir
 // setting, then XDG_DOCUMENTS_DIR, then ~/Documents, with flux/scanned
 // inside.

@@ -330,7 +330,7 @@ func TestTwoDaemons(t *testing.T) {
 	beta.wait(t, "received file", func(s state) bool {
 		return len(s.Transfers) > 0 && s.Transfers[0].State == "done"
 	})
-	got, err := os.ReadFile(filepath.Join(beta.dir, "downloads", "IMG_2041.jpg"))
+	got, err := os.ReadFile(filepath.Join(beta.dir, "downloads", "Flux", "IMG_2041.jpg"))
 	if err != nil || !bytes.Equal(got, data) {
 		t.Fatalf("received file differs: %v, %d bytes", err, len(got))
 	}

@@ -4,11 +4,15 @@ import (
 	"bytes"
 	"context"
 	"io"
+	"net/url"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"sync"
 	"syscall"
 	"time"
+
+	"github.com/godbus/dbus/v5"
 )
 
 // Open opens a file or a URL with xdg-open. It does not wait for the
@@ -16,6 +20,30 @@ import (
 // UserCommand.
 func Open(target string) error {
 	return startDetached(UserCommand("xdg-open", target))
+}
+
+// Reveal shows the file at path selected in its folder. It asks the file
+// manager through org.freedesktop.FileManager1, which Folio, Nautilus,
+// Dolphin and Thunar provide. Without one, it opens the folder.
+func Reveal(path string) error {
+	if err := showItems(path); err == nil {
+		return nil
+	}
+	return Open(filepath.Dir(path))
+}
+
+// showItems is a variable, so that tests do not start a file manager.
+var showItems = func(path string) error {
+	conn, err := dbus.ConnectSessionBus()
+	if err != nil {
+		return err
+	}
+	defer conn.Close()
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	uri := (&url.URL{Scheme: "file", Path: path}).String()
+	return conn.Object("org.freedesktop.FileManager1", "/org/freedesktop/FileManager1").
+		CallWithContext(ctx, "org.freedesktop.FileManager1.ShowItems", 0, []string{uri}, "").Err
 }
 
 // userScope reports whether fluxd can start a program in its own
