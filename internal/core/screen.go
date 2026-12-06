@@ -72,6 +72,11 @@ func findScreenPlayer(lookPath func(string) (string, error), title string) (scre
 			"--demuxer-lavf-format=h264", "--demuxer-lavf-probesize=32", "--demuxer-lavf-analyzeduration=0.1",
 			"--hwdec=auto-safe", "--force-window=immediate", "--keep-open=no", "--osc=no", "--audio=no",
 			"--autofit-larger=90%x85%",
+			// The phone sends SDR video, so mpv needs no Wayland color
+			// management. With it, mpv 0.42 and Hyprland end the window
+			// at the first frame (wp_color_manager_v1 "CM Surface already
+			// exists"), and mpv exits with 0 as if the user closed it.
+			"--target-colorspace-hint=no",
 			"--title=" + title, "--wayland-app-id=" + screenAppID,
 			"-",
 		}}, nil
