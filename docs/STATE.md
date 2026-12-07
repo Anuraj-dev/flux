@@ -2,7 +2,7 @@
 > Raja's fork of bjarneo/flux with his own fixes · Last checkpoint: 2026-12-07
 
 ## 🚧 In progress / next
-- Nothing open. Desktop and phone both run fork `master` (97a3297) since 2026-12-07.
+- Next topic: UI improvements in the fork (Raja will bring specifics). Flux itself works.
 - Raja will rename the fork later. Update remote URLs then.
 
 ## Status
@@ -34,7 +34,8 @@
 - Newest-first is a Folio per-folder sort, not fluxd code. See `docs/decisions.md`.
 
 ## Gotchas
-- The fork Android key lives only in `~/.config/flux-fork/` (keystore + signing env, mode 600). Lose it and the next fork APK needs an uninstall and a re-pair. Keep a backup.
+- Fork Android key: `~/.config/flux-fork/` (`android-release.jks` + `android-signing.env`, mode 600; keystore SHA-256 `a21bf1cf…ab77`, APK cert SHA-256 `7afca788…2178`). Lose it and the next fork APK needs an uninstall and a re-pair. Never commit it.
+- Key backup: GNOME keyring (login), `service=flux-fork`, items `keystore` (base64 jks) and `signing-env`. Verified byte-for-byte on 2026-12-07. Restore: `mkdir -m700 -p ~/.config/flux-fork && secret-tool lookup service flux-fork item keystore | base64 -d > ~/.config/flux-fork/android-release.jks && secret-tool lookup service flux-fork item signing-env > ~/.config/flux-fork/android-signing.env && chmod 600 ~/.config/flux-fork/*`. Off-machine copy: GitHub Actions secrets on Anuraj-dev/flux (`ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`), set 2026-12-07. Secrets are write-only: read them back only through a workflow step.
 - Don't run `flux-cli update` or install an upstream APK: they replace the fork builds (the upstream APK needs an uninstall because of the key).
 - Remotes: `origin` = upstream bjarneo/flux, `fork` = Anuraj-dev/flux. PRs and pushes go to `fork`. Local `master` in the main checkout tracks `origin` and is behind fork `master`.
 - The main checkout `~/Projects/active/flux` has Raja's uncommitted `dist/arch/PKGBUILD` and `flux-tailscale-setup.sh`. Leave them.
