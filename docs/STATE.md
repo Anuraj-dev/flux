@@ -2,17 +2,19 @@
 > Raja's fork of bjarneo/flux with his own fixes · Last checkpoint: 2026-12-07
 
 ## 🚧 In progress / next
-- Mirror fix is pushed but not merged: branch `fix/screen-mpv-wayland-color` (commit e9ea6f2) on `fork`, worktree `~/Projects/active/flux-wt-mirror`. Next: ship and merge it into fork `master` when Raja asks.
-- The installed `/usr/bin/fluxd` is the packaged 0.20.2 and has neither fix yet. Next: build and install from fork `master` (`make`, then `sudo make install`, or the PKGBUILD) and restart `fluxd.service`.
+- Nothing open. Desktop and phone both run fork `master` (97a3297) since 2026-12-07.
 - Raja will rename the fork later. Update remote URLs then.
 
 ## Status
-- Fork `master` = upstream 82a202b + PR #1 (955ecc0):
-  - Files from a device go to `~/Downloads/Flux` (`Config.ReceivePath`), resumed transfers too.
-  - The notification's **Show in folder** calls `org.freedesktop.FileManager1.ShowItems` (`desktop.Reveal`), so Folio selects the file. Without a file manager service it opens the folder.
-  - Automatic phone screenshots go to the clipboard only (PNG/JPEG) through a removed temp dir; nothing is saved.
-- Mirror fix (unmerged): mpv gets `--target-colorspace-hint=no`. Without it, mpv 0.42 on Hyprland dies at the first frame (`wp_color_manager_v1 "CM Surface already exists"`), exits 0, and fluxd stops the mirror as if the user closed it.
-- Verified on the real phone (motorola edge 60 fusion) with a test build swapped in for `fluxd.service`.
+- Fork `master` = upstream 82a202b + PR #1 (Downloads/Flux, Show in folder selects the file, screenshots to the clipboard only) + PR #2 (mirror stays open on Hyprland: mpv `--target-colorspace-hint=no`).
+- Desktop: `omarchy-flux 0.20.2.r4.g97a3297-1` built with makepkg from `~/Projects/active/flux-fork` and installed with pacman.
+- Phone: release APK from the fork, signed with the fork key, version 0.20.2.r4.g97a3297, re-paired with omen. Sync clipboard and Send new screenshots are on.
+- Verified live: a phone screenshot lands on the clipboard and is not saved.
+
+## Update both from the fork
+- Build tree: `~/Projects/active/flux-fork`, local branch `fork-master` tracking `fork/master` (`git pull --ff-only`).
+- Desktop: `cd dist/arch && makepkg -f`, then `sudo pacman -U omarchy-flux-<ver>-x86_64.pkg.tar.zst`, then `git restore dist/arch/PKGBUILD` (makepkg rewrites pkgver) and `systemctl --user restart fluxd`.
+- Phone: `cd android && source ~/.config/flux-fork/android-signing.env && ANDROID_HOME=~/Android/Sdk FLUX_VERSION=<ver> FLUX_VERSION_CODE=$(date +%s) ./gradlew assembleRelease`, then `adb install -r app/build/outputs/apk/release/app-release.apk`.
 
 ## Architecture map
 - Receive paths and kinds -> `internal/core/share.go` (`handleShare`, `destDir`, `receiveFile`, `copyImage`)
@@ -32,6 +34,8 @@
 - Newest-first is a Folio per-folder sort, not fluxd code. See `docs/decisions.md`.
 
 ## Gotchas
+- The fork Android key lives only in `~/.config/flux-fork/` (keystore + signing env, mode 600). Lose it and the next fork APK needs an uninstall and a re-pair. Keep a backup.
+- Don't run `flux-cli update` or install an upstream APK: they replace the fork builds (the upstream APK needs an uninstall because of the key).
 - Remotes: `origin` = upstream bjarneo/flux, `fork` = Anuraj-dev/flux. PRs and pushes go to `fork`. Local `master` in the main checkout tracks `origin` and is behind fork `master`.
 - The main checkout `~/Projects/active/flux` has Raja's uncommitted `dist/arch/PKGBUILD` and `flux-tailscale-setup.sh`. Leave them.
 - The fork has no CI checks on PRs.
