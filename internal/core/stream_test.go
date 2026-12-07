@@ -79,7 +79,7 @@ func TestFindScreenPlayer(t *testing.T) {
 	if err != nil || p.Name != "mpv" || p.Path != "/usr/bin/mpv" {
 		t.Fatalf("mpv first: %+v, %v", p, err)
 	}
-	for _, want := range []string{"--demuxer-lavf-format=h264", "--title=" + title, "--wayland-app-id=flux-screen", "--no-config"} {
+	for _, want := range []string{"--demuxer-lavf-format=h264", "--title=" + title, "--wayland-app-id=flux-screen", "--no-config", "--target-colorspace-hint=no"} {
 		if !slices.Contains(p.Args, want) {
 			t.Errorf("mpv args %q do not have %q", p.Args, want)
 		}
